@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Квиз: Базы Данных</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131e;
+    --card: #1a1a2e;
+    --accent: #00e5ff;
+    --accent2: #ff3cac;
+    --accent3: #7b2fff;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --correct: #00ff9d;
+    --wrong: #ff3c5a;
+    --border: rgba(0,229,255,0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-orb-1 { width: 600px; height: 600px; background: rgba(123,47,255,0.15); top: -200px; right: -200px; }
+  .glow-orb-2 { width: 400px; height: 400px; background: rgba(0,229,255,0.08); bottom: 0; left: -100px; }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown 0.6s ease;
+  }
+  .header .tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    margin-bottom: 20px;
+    border-radius: 2px;
+  }
+  .header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* PROGRESS */
+  .progress-wrap {
+    margin-bottom: 32px;
+    animation: fadeUp 0.5s ease 0.2s both;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .progress-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 0 12px rgba(0,229,255,0.4);
+  }
+
+  /* SCORE BADGES */
+  .score-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.5s ease 0.3s both;
+  }
+  .badge {
+    flex: 1;
+    min-width: 100px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+  }
+  .badge .num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .badge .lbl { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-top: 4px; text-transform: uppercase; }
+  .badge.correct .num { color: var(--correct); }
+  .badge.wrong .num { color: var(--wrong); }
+  .badge.total .num { color: var(--accent); }
+
+  /* QUESTION CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent3), var(--accent), transparent);
+  }
+  .q-num {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .q-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 28px;
+    font-weight: 500;
+  }
+
+  /* OPTIONS */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    padding: 14px 20px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    text-align: left;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+    transform: translateX(4px);
+  }
+  .option.correct {
+    border-color: var(--correct);
+    background: rgba(0,255,157,0.08);
+    color: var(--correct);
+  }
+  .option.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,60,90,0.08);
+    color: var(--wrong);
+  }
+  .option:disabled { cursor: default; }
+  .option .letter {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px;
+    text-align: center;
+    line-height: 22px;
+    font-size: 11px;
+    margin-right: 12px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .option.correct .letter { background: rgba(0,255,157,0.2); color: var(--correct); }
+  .option.wrong .letter { background: rgba(255,60,90,0.2); color: var(--wrong); }
+
+  /* EXPLANATION */
+  .explanation {
+    margin-top: 20px;
+    padding: 16px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .explanation.correct-exp { background: rgba(0,255,157,0.06); border-left: 3px solid var(--correct); color: #aaffcc; }
+  .explanation.wrong-exp { background: rgba(255,60,90,0.06); border-left: 3px solid var(--wrong); color: #ffaaaa; }
+
+  /* NAV BUTTONS */
+  .nav { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }
+  .btn {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-next {
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    color: #000;
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,229,255,0.3); }
+  .btn-restart {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-restart:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* RESULTS SCREEN */
+  .results {
+    text-align: center;
+    padding: 60px 40px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: none;
+    animation: fadeUp 0.6s ease;
+  }
+  .results.show { display: block; }
+  .results .big-score {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 80px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--correct), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin: 20px 0;
+  }
+  .results h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  .results .sub { color: var(--muted); font-size: 13px; margin-bottom: 40px; }
+  .grade {
+    display: inline-block;
+    padding: 8px 24px;
+    border-radius: 40px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 32px;
+  }
+
+  /* START SCREEN */
+  .start-screen {
+    text-align: center;
+    padding: 60px 40px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    animation: fadeUp 0.6s ease;
+  }
+  .start-screen h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 20px;
+    margin-bottom: 16px;
+  }
+  .start-screen p { color: var(--muted); font-size: 13px; margin-bottom: 32px; line-height: 1.8; }
+  .start-screen ul { text-align: left; display: inline-block; margin-bottom: 32px; color: var(--muted); font-size: 12px; line-height: 2; }
+  .start-screen ul li::before { content: "▸ "; color: var(--accent); }
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    color: #000;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 18px 48px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-start:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,229,255,0.35); }
+
+  @keyframes fadeDown { from { opacity:0; transform: translateY(-20px); } to { opacity:1; transform: none; } }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: none; } }
+  @keyframes slideIn { from { opacity:0; transform: translateX(-10px); } to { opacity:1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="glow-orb glow-orb-1"></div>
+<div class="glow-orb glow-orb-2"></div>
+
+<div class="container">
+  <div class="header">
+    <div class="tag">Экзамен</div>
+    <h1>Базы Данных</h1>
+    <p>Проверьте свои знания — каждый раз новые вопросы</p>
+  </div>
+
+  <!-- START -->
+  <div class="start-screen" id="startScreen">
+    <h2>Готовы к тесту?</h2>
+    <p>Вам будет предложено <strong style="color:var(--accent)">40 случайных вопросов</strong><br>из банка экзаменационных заданий по дисциплине<br>«Базы данных»</p>
+    <ul>
+      <li>40 вопросов с 5 вариантами ответа</li>
+      <li>Только один правильный ответ</li>
+      <li>Каждый раз вопросы перемешиваются</li>
+      <li>В конце — итоговый результат и оценка</li>
+    </ul>
+    <button class="btn-start" onclick="startQuiz()">Начать тест →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizArea" style="display:none;">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="progressText">Вопрос 1 из 40</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="score-row">
+      <div class="badge correct"><div class="num" id="sc">0</div><div class="lbl">Верно</div></div>
+      <div class="badge wrong"><div class="num" id="sw">0</div><div class="lbl">Неверно</div></div>
+      <div class="badge total"><div class="num" id="sr">40</div><div class="lbl">Осталось</div></div>
+    </div>
+
+    <div class="card" id="questionCard">
+      <div class="q-num" id="qNum">Вопрос 01</div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="optionsContainer"></div>
+      <div class="explanation" id="explanation"></div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-restart" onclick="restartQuiz()">↺ Перезапустить</button>
+      <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()" style="display:none;">Следующий →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="resultsScreen">
+    <div class="tag">Результат</div>
+    <div class="big-score" id="finalScore"></div>
+    <h2 id="resultTitle"></h2>
+    <p class="sub" id="resultSub"></p>
+    <div class="grade" id="gradeTag"></div>
+    <br>
+    <button class="btn btn-start" onclick="restartQuiz()">↺ Пройти снова</button>
+  </div>
+</div>
+
+<script>
+// =============================================================
+// BANK OF QUESTIONS
+// =============================================================
+const allQuestions = [
+
+// ---- GROUP 1: Models & History ----
+{
+  q: "В процессе исторического развития в СУБД использовались следующие модели данных:",
+  correct: "Иерархическая, сетевая, реляционная, объектно-ориентированная",
+  wrong: [
+    "Линейная, матричная, графическая, табличная",
+    "Файловая, потоковая, документная, реляционная",
+    "Реляционная, векторная, булева, строковая",
+    "Плоская, двумерная, трёхмерная, четырёхмерная"
+  ]
+},
+{
+  q: "Какая модель данных по своей структуре напоминает дерево каталогов в DOS?",
+  correct: "Иерархическая модель",
+  wrong: [
+    "Реляционная модель",
+    "Сетевая модель",
+    "Объектно-ориентированная модель",
+    "Документная модель"
+  ]
+},
+{
+  q: "В какой модели БД данные представляются в виде таблиц?",
+  correct: "Реляционная модель",
+  wrong: [
+    "Иерархическая модель",
+    "Сетевая модель",
+    "Объектно-ориентированная модель",
+    "Файловая модель"
+  ]
+},
+{
+  q: "В каких моделях используется последовательный доступ?",
+  correct: "В иерархической и сетевой моделях",
+  wrong: [
+    "В реляционной и объектной моделях",
+    "В реляционной и документной моделях",
+    "В объектной и сетевой моделях",
+    "В документной и иерархической моделях"
+  ]
+},
+{
+  q: "Базовый объект сетевой модели:",
+  correct: "Граф (набор узлов и дуг)",
+  wrong: [
+    "Таблица (отношение)",
+    "Дерево (иерархия узлов)",
+    "Документ JSON",
+    "Список (массив записей)"
+  ]
+},
+{
+  q: "По типу моделей данных различают следующие базы данных:",
+  correct: "Иерархические, сетевые, реляционные, объектно-ориентированные",
+  wrong: [
+    "Централизованные, распределённые, мобильные",
+    "Локальные, серверные, облачные, встроенные",
+    "Числовые, текстовые, графические, мультимедийные",
+    "Открытые, закрытые, зашифрованные, публичные"
+  ]
+},
+
+// ---- GROUP 2: Synonyms & Terms ----
+{
+  q: "Синонимы термина «Строка» в реляционной БД:",
+  correct: "Запись, кортеж, экземпляр",
+  wrong: [
+    "Атрибут, колонка, поле",
+    "Схема, домен, тип",
+    "Ключ, индекс, связь",
+    "Таблица, отношение, файл"
+  ]
+},
+{
+  q: "Синонимы термина «Столбец» в реляционной БД:",
+  correct: "Поле, атрибут",
+  wrong: [
+    "Кортеж, запись, строка",
+    "Таблица, отношение, схема",
+    "Домен, тип, значение",
+    "Ключ, индекс, ограничение"
+  ]
+},
+{
+  q: "Синонимы термина «Файл» в реляционной БД:",
+  correct: "Таблица, отношение",
+  wrong: [
+    "Строка, кортеж, запись",
+    "Поле, атрибут, столбец",
+    "Ключ, индекс, первичный ключ",
+    "Схема, домен, тип данных"
+  ]
+},
+{
+  q: "При описании реляционной модели используют термины:",
+  correct: "Отношение, кортеж, атрибут, домен",
+  wrong: [
+    "Граф, узел, дуга, вес",
+    "Дерево, ветвь, лист, корень",
+    "Объект, класс, метод, свойство",
+    "Файл, запись, поле, байт"
+  ]
+},
+{
+  q: "Атрибут — это:",
+  correct: "Именованный столбец (поле) отношения, характеризующий свойство объекта",
+  wrong: [
+    "Строка таблицы, содержащая данные об одном объекте",
+    "Уникальное значение, идентифицирующее запись",
+    "Связь между двумя таблицами базы данных",
+    "Хранимая процедура для обработки данных"
+  ]
+},
+
+// ---- GROUP 3: Classification of DB ----
+{
+  q: "Классификация баз данных. По месту хранения БД подразделяются на:",
+  correct: "Локальные и удалённые (распределённые)",
+  wrong: [
+    "Реляционные и нереляционные",
+    "Открытые и закрытые",
+    "Иерархические и сетевые",
+    "Статические и динамические"
+  ]
+},
+{
+  q: "К локальным БД относятся:",
+  correct: "dBASE, FoxPro, Paradox, Access",
+  wrong: [
+    "Oracle, MySQL, PostgreSQL, MSSQL",
+    "MongoDB, Cassandra, Redis, Elasticsearch",
+    "SQLite, DB2, Sybase, Firebird (серверный)",
+    "MariaDB, CockroachDB, YugabyteDB, TiDB"
+  ]
+},
+{
+  q: "К удалённым (серверным) БД относятся:",
+  correct: "Oracle, MySQL, PostgreSQL, MS SQL Server",
+  wrong: [
+    "dBASE, FoxPro, Paradox, Access",
+    "Excel, Calc, Numbers, Google Sheets",
+    "SQLite, MS Access, FileMaker, LibreOffice Base",
+    "Notepad, TextEdit, WordPad, Word"
+  ]
+},
+
+// ---- GROUP 4: Relational Algebra ----
+{
+  q: "Операция двух отношений R и S, состоящая из кортежей, которые имеются в отношении R, но отсутствуют в отношении S, называется:",
+  correct: "Разность (MINUS / EXCEPT)",
+  wrong: [
+    "Объединение (UNION)",
+    "Пересечение (INTERSECT)",
+    "Декартово произведение",
+    "Соединение (JOIN)"
+  ]
+},
+{
+  q: "Операция двух отношений R и S, состоящая из всех кортежей, которые имеются в R и всех кортежей в S, называется:",
+  correct: "Объединение (UNION)",
+  wrong: [
+    "Разность (EXCEPT)",
+    "Пересечение (INTERSECT)",
+    "Декартово произведение",
+    "Проекция"
+  ]
+},
+{
+  q: "Операция двух отношений R и S, состоящая из кортежей R, которые есть в S, называется:",
+  correct: "Пересечение (INTERSECT)",
+  wrong: [
+    "Объединение (UNION)",
+    "Разность (EXCEPT)",
+    "Соединение (JOIN)",
+    "Выборка (SELECT)"
+  ]
+},
+{
+  q: "Операция одного отношения R, состоящая из подмножества кортежей, удовлетворяющего условию выборки, называется:",
+  correct: "Выборка (σ — селекция)",
+  wrong: [
+    "Проекция (π)",
+    "Объединение (UNION)",
+    "Пересечение (INTERSECT)",
+    "Декартово произведение"
+  ]
+},
+{
+  q: "Операция двух отношений R и S, построенных по разным схемам, состоящая из всех атрибутов R и S, называется:",
+  correct: "Декартово произведение (×)",
+  wrong: [
+    "Объединение (UNION)",
+    "Пересечение (INTERSECT)",
+    "Разность (EXCEPT)",
+    "Выборка (σ)"
+  ]
+},
+{
+  q: "После выполнения некоторой операции реляционной алгебры получили новое отношение, включившее совокупность записей из первого и второго отношений. Какая операция была произведена?",
+  correct: "Объединение (UNION)",
+  wrong: [
+    "Пересечение (INTERSECT)",
+    "Разность (EXCEPT)",
+    "Соединение (JOIN)",
+    "Проекция (π)"
+  ]
+},
+{
+  q: "Какая операция не является реляционной?",
+  correct: "Рекурсия",
+  wrong: [
+    "Проекция",
+    "Выборка",
+    "Декартово произведение",
+    "Объединение"
+  ]
+},
+{
+  q: "Сколько операций существует в реляционной алгебре (по Кодду)?",
+  correct: "8 операций",
+  wrong: [
+    "4 операции",
+    "6 операций",
+    "12 операций",
+    "16 операций"
+  ]
+},
+{
+  q: "В реляционной алгебре бинарные операции это:",
+  correct: "Операции над двумя отношениями: объединение, пересечение, разность, декартово произведение, соединение",
+  wrong: [
+    "Операции над одним отношением: выборка и проекция",
+    "Операции с двумя значениями: TRUE и FALSE",
+    "Операции с двумя ключами: первичным и внешним",
+    "Операции с двумя атрибутами: именем и значением"
+  ]
+},
+
+// ---- GROUP 5: Normal Forms ----
+{
+  q: "Условие, характерное для таблицы в первой нормальной форме (1НФ):",
+  correct: "Все значения атрибутов атомарны (неделимы); нет повторяющихся групп",
+  wrong: [
+    "Каждый неключевой атрибут полностью зависит от первичного ключа",
+    "Нет транзитивных зависимостей между неключевыми атрибутами",
+    "Каждый детерминант является потенциальным ключом",
+    "Таблица содержит не менее трёх нормальных форм"
+  ]
+},
+{
+  q: "Условие, характерное для таблицы во второй нормальной форме (2НФ):",
+  correct: "Таблица в 1НФ и каждый неключевой атрибут полностью функционально зависит от первичного ключа",
+  wrong: [
+    "Таблица в 3НФ и нет транзитивных зависимостей",
+    "Все значения атрибутов атомарны и нет повторяющихся групп",
+    "Каждый детерминант является потенциальным ключом",
+    "Таблица не содержит NULL-значений"
+  ]
+},
+{
+  q: "Условие, характерное для таблицы в третьей нормальной форме (3НФ):",
+  correct: "Таблица в 2НФ и нет транзитивных зависимостей неключевых атрибутов от первичного ключа",
+  wrong: [
+    "Все значения атрибутов атомарны",
+    "Каждый неключевой атрибут полностью зависит от первичного ключа",
+    "Таблица не содержит повторяющихся строк",
+    "Таблица имеет не более трёх столбцов"
+  ]
+},
+{
+  q: "Нормализация — это:",
+  correct: "Процесс приведения схемы отношений к нормальным формам для устранения аномалий и избыточности",
+  wrong: [
+    "Процесс добавления индексов к таблицам для ускорения запросов",
+    "Процесс шифрования данных в базе данных",
+    "Процесс резервного копирования базы данных",
+    "Процесс удаления дублирующихся таблиц в схеме"
+  ]
+},
+{
+  q: "Какая база данных находится во второй нормальной форме?",
+  correct: "БД, которая находится в 1НФ, и каждый неключевой атрибут полностью зависит от первичного ключа (не от его части)",
+  wrong: [
+    "БД, в которой все атрибуты атомарны и нет повторяющихся групп",
+    "БД, в которой нет транзитивных зависимостей между неключевыми атрибутами",
+    "БД, в которой каждый детерминант является потенциальным ключом",
+    "БД, содержащая ровно две таблицы с первичными ключами"
+  ]
+},
+{
+  q: "Какая база данных считается представленной в первой нормальной форме?",
+  correct: "БД, в которой все значения атрибутов атомарны (неделимы) и нет повторяющихся групп в строках",
+  wrong: [
+    "БД, в которой каждый неключевой атрибут полностью зависит от составного ключа",
+    "БД, в которой нет транзитивных зависимостей",
+    "БД, в которой каждый детерминант является потенциальным ключом",
+    "БД, в которой таблицы связаны внешними ключами"
+  ]
+},
+
+// ---- GROUP 6: SQL DDL ----
+{
+  q: "Предложение SQL для создания таблиц:",
+  correct: "CREATE TABLE",
+  wrong: [
+    "INSERT INTO",
+    "ALTER TABLE",
+    "MAKE TABLE",
+    "BUILD TABLE"
+  ]
+},
+{
+  q: "Предложение SQL для создания представления (view):",
+  correct: "CREATE VIEW",
+  wrong: [
+    "CREATE TABLE",
+    "SELECT INTO",
+    "MAKE VIEW",
+    "INSERT VIEW"
+  ]
+},
+{
+  q: "Первичный ключ при создании таблицы описывается фразой:",
+  correct: "PRIMARY KEY",
+  wrong: [
+    "UNIQUE KEY",
+    "FOREIGN KEY",
+    "MAIN KEY",
+    "INDEX KEY"
+  ]
+},
+{
+  q: "Добавить столбец к таблице можно предложением:",
+  correct: "ALTER TABLE ... ADD COLUMN",
+  wrong: [
+    "INSERT INTO ... COLUMN",
+    "CREATE TABLE ... ADD",
+    "UPDATE TABLE ... ADD COLUMN",
+    "MODIFY TABLE ... COLUMN ADD"
+  ]
+},
+{
+  q: "Удалить первичный ключ можно предложением:",
+  correct: "ALTER TABLE ... DROP PRIMARY KEY",
+  wrong: [
+    "DELETE PRIMARY KEY FROM ...",
+    "DROP KEY FROM ...",
+    "REMOVE PRIMARY KEY ...",
+    "UPDATE TABLE DROP KEY"
+  ]
+},
+{
+  q: "ALTER TABLE используется для:",
+  correct: "Изменения структуры существующей таблицы (добавление/удаление столбцов, изменение типов, ключей)",
+  wrong: [
+    "Изменения данных в таблице",
+    "Удаления таблицы целиком",
+    "Создания новой таблицы",
+    "Переименования базы данных"
+  ]
+},
+{
+  q: "CREATE INDEX используется для:",
+  correct: "Создания индекса на столбце (столбцах) таблицы для ускорения поиска",
+  wrong: [
+    "Создания новой таблицы",
+    "Создания представления",
+    "Создания хранимой процедуры",
+    "Создания триггера"
+  ]
+},
+{
+  q: "DROP INDEX используется для:",
+  correct: "Удаления существующего индекса из базы данных",
+  wrong: [
+    "Удаления таблицы",
+    "Удаления базы данных",
+    "Удаления представления",
+    "Удаления всех записей таблицы"
+  ]
+},
+
+// ---- GROUP 7: SQL DML ----
+{
+  q: "Предложение SQL для удаления записи:",
+  correct: "DELETE FROM ... WHERE ...",
+  wrong: [
+    "REMOVE FROM ... WHERE ...",
+    "DROP FROM ... WHERE ...",
+    "ERASE FROM ... WHERE ...",
+    "TRUNCATE WHERE ..."
+  ]
+},
+{
+  q: "Предложение SQL для вставки записи:",
+  correct: "INSERT INTO ... VALUES ...",
+  wrong: [
+    "ADD INTO ... VALUES ...",
+    "CREATE INTO ... VALUES ...",
+    "PUT INTO ... VALUES ...",
+    "APPEND INTO ... VALUES ..."
+  ]
+},
+{
+  q: "Предложение SQL для выполнения запроса (выборки данных):",
+  correct: "SELECT ... FROM ...",
+  wrong: [
+    "FETCH ... FROM ...",
+    "GET ... FROM ...",
+    "FIND ... FROM ...",
+    "QUERY ... FROM ..."
+  ]
+},
+{
+  q: "Предложение SQL для обновления данных:",
+  correct: "UPDATE ... SET ... WHERE ...",
+  wrong: [
+    "MODIFY ... SET ... WHERE ...",
+    "CHANGE ... TO ... WHERE ...",
+    "ALTER ... SET ... WHERE ...",
+    "EDIT ... SET ... WHERE ..."
+  ]
+},
+{
+  q: "Какому оператору SQL эквивалентна команда REPLACE?",
+  correct: "INSERT + UPDATE (вставить или заменить существующую запись)",
+  wrong: [
+    "DELETE + INSERT",
+    "UPDATE + DELETE",
+    "MERGE + DROP",
+    "TRUNCATE + INSERT"
+  ]
+},
+
+// ---- GROUP 8: SQL Queries & Predicates ----
+{
+  q: "Предикат SQL, который определяет упорядоченность результатов выполнения оператора:",
+  correct: "ORDER BY",
+  wrong: [
+    "GROUP BY",
+    "HAVING",
+    "WHERE",
+    "DISTINCT"
+  ]
+},
+{
+  q: "Какой предикат SQL может использоваться в предложении WHERE?",
+  correct: "BETWEEN, LIKE, IN, IS NULL, EXISTS",
+  wrong: [
+    "ORDER BY, GROUP BY, HAVING",
+    "COMMIT, ROLLBACK, SAVEPOINT",
+    "CREATE, DROP, ALTER",
+    "UNION, INTERSECT, EXCEPT"
+  ]
+},
+{
+  q: "Если в запросе необходимо вывести все фамилии студентов, получивших по информатике неудовлетворительную оценку, то какое условие следует указать?",
+  correct: "WHERE Предмет = 'Информатика' AND Оценка = 2",
+  wrong: [
+    "WHERE Предмет = 'Информатика' OR Оценка > 3",
+    "WHERE Оценка >= 3 AND Предмет LIKE 'Инф%'",
+    "WHERE Оценка BETWEEN 3 AND 5",
+    "WHERE Предмет = 'Информатика' AND Оценка IS NULL"
+  ]
+},
+{
+  q: "Если необходимо выбрать из таблицы записи клиентов по улице Сатпаева, что использовать?",
+  correct: "WHERE Адрес LIKE '%Сатпаева%'",
+  wrong: [
+    "WHERE Адрес = 'Сатпаева'",
+    "WHERE Адрес IN ('Сатпаева')",
+    "WHERE Адрес BETWEEN 'С' AND 'Т'",
+    "WHERE Адрес IS NOT NULL AND Адрес = 'ул.Сатпаева'"
+  ]
+},
+{
+  q: "Если необходимо выбрать студентов с оценкой 4 или 5, какое условие указать?",
+  correct: "WHERE Оценка IN (4, 5)  или  WHERE Оценка >= 4",
+  wrong: [
+    "WHERE Оценка = 4 AND Оценка = 5",
+    "WHERE Оценка BETWEEN 1 AND 3",
+    "WHERE Оценка IS NOT NULL AND Оценка < 4",
+    "WHERE Оценка LIKE '4%' OR Оценка LIKE '5%'"
+  ]
+},
+{
+  q: "Какой оператор накладывает ограничения на группировку записей (фильтр после GROUP BY)?",
+  correct: "HAVING",
+  wrong: [
+    "WHERE",
+    "ORDER BY",
+    "FILTER",
+    "LIMIT"
+  ]
+},
+{
+  q: "Группирование данных выполняется по команде:",
+  correct: "GROUP BY",
+  wrong: [
+    "ORDER BY",
+    "PARTITION BY",
+    "CLUSTER BY",
+    "SORT BY"
+  ]
+},
+{
+  q: "Сортировка данных в запросе выполняется по команде:",
+  correct: "ORDER BY",
+  wrong: [
+    "GROUP BY",
+    "HAVING",
+    "SORT",
+    "RANK BY"
+  ]
+},
+{
+  q: "UNION в SQL означает:",
+  correct: "Объединение результатов двух SELECT-запросов (без дублей)",
+  wrong: [
+    "Пересечение результатов двух SELECT-запросов",
+    "Разность результатов двух SELECT-запросов",
+    "Соединение двух таблиц по ключу",
+    "Декартово произведение двух таблиц"
+  ]
+},
+{
+  q: "SQL-запрос для выборки договоров за ноябрь:",
+  correct: "SELECT * FROM Договоры WHERE MONTH(ДатаДоговора) = 11",
+  wrong: [
+    "SELECT * FROM Договоры WHERE ДатаДоговора = 'Ноябрь'",
+    "SELECT * FROM Договоры WHERE ДатаДоговора LIKE '%11%'",
+    "SELECT * FROM Договоры ORDER BY ДатаДоговора = 11",
+    "SELECT * FROM Договоры GROUP BY 11"
+  ]
+},
+{
+  q: "SQL-запрос для поиска сотрудников по первой букве (например, 'А'):",
+  correct: "SELECT * FROM Сотрудники WHERE Фамилия LIKE 'А%'",
+  wrong: [
+    "SELECT * FROM Сотрудники WHERE Фамилия = 'А'",
+    "SELECT * FROM Сотрудники WHERE Фамилия IN ('А')",
+    "SELECT * FROM Сотрудники WHERE LEFT(Фамилия,1) = 'А' — верно, но LIKE предпочтительнее",
+    "SELECT * FROM Сотрудники WHERE Фамилия BETWEEN 'А' AND 'Б'"
+  ]
+},
+{
+  q: "SQL-запрос с группировкой и суммой (пример: сумма продаж по отделам):",
+  correct: "SELECT Отдел, SUM(Продажи) FROM Таблица GROUP BY Отдел",
+  wrong: [
+    "SELECT Отдел, SUM(Продажи) FROM Таблица ORDER BY Отдел",
+    "SELECT SUM(Продажи) FROM Таблица WHERE Отдел",
+    "SELECT Отдел, COUNT(*) FROM Таблица HAVING SUM(Продажи)",
+    "SELECT * FROM Таблица GROUP BY Отдел HAVING COUNT(*)"
+  ]
+},
+
+// ---- GROUP 9: Aggregate Functions ----
+{
+  q: "Какая из перечисленных функций является агрегатной?",
+  correct: "COUNT(), SUM(), AVG(), MIN(), MAX()",
+  wrong: [
+    "UPPER(), LOWER(), TRIM(), REPLACE()",
+    "NOW(), GETDATE(), YEAR(), MONTH()",
+    "CAST(), CONVERT(), ISNULL(), COALESCE()",
+    "LEFT(), RIGHT(), SUBSTR(), LENGTH()"
+  ]
+},
+{
+  q: "Групповая операция, вычисляющая среднее значение поля:",
+  correct: "AVG()",
+  wrong: [
+    "SUM()",
+    "COUNT()",
+    "MEAN()",
+    "MEDIAN()"
+  ]
+},
+{
+  q: "Групповая операция, вычисляющая наименьшее значение поля:",
+  correct: "MIN()",
+  wrong: [
+    "MAX()",
+    "AVG()",
+    "LOW()",
+    "LEAST()"
+  ]
+},
+{
+  q: "Групповая операция, вычисляющая количество значений без учёта пустых (NULL):",
+  correct: "COUNT(имя_поля)",
+  wrong: [
+    "COUNT(*)",
+    "SUM(имя_поля)",
+    "AVG(имя_поля)",
+    "TOTAL(имя_поля)"
+  ]
+},
+{
+  q: "Какая функция не является агрегатной?",
+  correct: "UPPER() — функция строки, возвращает текст в верхнем регистре",
+  wrong: [
+    "SUM() — сумма значений",
+    "COUNT() — количество строк",
+    "AVG() — среднее значение",
+    "MAX() — максимальное значение"
+  ]
+},
+
+// ---- GROUP 10: Data Types ----
+{
+  q: "К числовым типам данных SQL относятся:",
+  correct: "INT, FLOAT, DECIMAL, NUMERIC, BIGINT, SMALLINT",
+  wrong: [
+    "CHAR, VARCHAR, TEXT, NVARCHAR",
+    "DATE, TIME, DATETIME, TIMESTAMP",
+    "BOOLEAN, BIT, BOOL",
+    "BLOB, BINARY, VARBINARY"
+  ]
+},
+{
+  q: "К типам данных SQL, работающих с датой и временем, относятся:",
+  correct: "DATE, TIME, DATETIME, TIMESTAMP",
+  wrong: [
+    "INT, FLOAT, DECIMAL",
+    "CHAR, VARCHAR, TEXT",
+    "BOOLEAN, BIT",
+    "BLOB, IMAGE"
+  ]
+},
+{
+  q: "Тип данных для хранения обычного неформатированного текста ограниченного размера:",
+  correct: "CHAR или VARCHAR",
+  wrong: [
+    "INT",
+    "BLOB",
+    "DATE",
+    "BOOLEAN"
+  ]
+},
+{
+  q: "Тип данных для хранения логических данных:",
+  correct: "BOOLEAN (BIT)",
+  wrong: [
+    "INT",
+    "CHAR",
+    "FLOAT",
+    "TEXT"
+  ]
+},
+{
+  q: "Тип данных для хранения действительных чисел:",
+  correct: "FLOAT или REAL",
+  wrong: [
+    "INT",
+    "CHAR",
+    "DATE",
+    "BOOLEAN"
+  ]
+},
+{
+  q: "Тип данных для хранения денежных сумм:",
+  correct: "MONEY или DECIMAL(p,s)",
+  wrong: [
+    "FLOAT",
+    "INT",
+    "VARCHAR",
+    "BOOLEAN"
+  ]
+},
+{
+  q: "Тип данных для хранения календарных дат и текущего времени:",
+  correct: "DATETIME или TIMESTAMP",
+  wrong: [
+    "INT",
+    "CHAR(10)",
+    "FLOAT",
+    "BOOLEAN"
+  ]
+},
+{
+  q: "Специальное поле для хранения адресов Web-объектов интернета:",
+  correct: "HYPERLINK (в Access) или VARCHAR(2048) для URL",
+  wrong: [
+    "BLOB",
+    "INT",
+    "BOOLEAN",
+    "DATE"
+  ]
+},
+{
+  q: "Тип данных decimal в SQL:",
+  correct: "Число с фиксированной точностью и масштабом: DECIMAL(p, s)",
+  wrong: [
+    "Число с плавающей точкой двойной точности",
+    "Целое число без дробной части",
+    "Строка переменной длины",
+    "Двоичные данные большого объёма"
+  ]
+},
+{
+  q: "Какой тип данных будет иметь поле «Цена за единицу»?",
+  correct: "DECIMAL или MONEY (числа с дробной частью)",
+  wrong: [
+    "INT (целое число)",
+    "VARCHAR (текст)",
+    "BOOLEAN (логический)",
+    "DATE (дата)"
+  ]
+},
+{
+  q: "Какой тип данных будет иметь поле «Количество»?",
+  correct: "INT (целое число)",
+  wrong: [
+    "FLOAT (число с плавающей точкой)",
+    "VARCHAR (текст)",
+    "BOOLEAN",
+    "DATE"
+  ]
+},
+
+// ---- GROUP 11: Keys & Constraints ----
+{
+  q: "Атрибут или множество атрибутов, которое единственным образом идентифицирует кортеж данного отношения, называется:",
+  correct: "Первичный ключ (Primary Key)",
+  wrong: [
+    "Внешний ключ (Foreign Key)",
+    "Уникальный индекс",
+    "Суррогатный ключ",
+    "Составной атрибут"
+  ]
+},
+{
+  q: "Внешний ключ — это:",
+  correct: "Атрибут (набор атрибутов) таблицы, ссылающийся на первичный ключ другой таблицы для обеспечения ссылочной целостности",
+  wrong: [
+    "Уникальный идентификатор строки в таблице",
+    "Индекс, созданный на столбце для ускорения запросов",
+    "Ключ шифрования данных в БД",
+    "Значение NULL в ключевом столбце"
+  ]
+},
+{
+  q: "Ключ обеспечивает:",
+  correct: "Уникальную идентификацию каждой строки таблицы",
+  wrong: [
+    "Ускорение выполнения всех запросов к таблице",
+    "Шифрование данных в базе данных",
+    "Автоматическое резервное копирование данных",
+    "Удаление дублирующихся записей"
+  ]
+},
+{
+  q: "Типы ключей БД:",
+  correct: "Первичный (PRIMARY), внешний (FOREIGN), уникальный (UNIQUE), составной (Composite)",
+  wrong: [
+    "Числовой, строковый, логический, дата/время",
+    "Локальный, глобальный, временный, постоянный",
+    "Входящий, исходящий, двунаправленный, нейтральный",
+    "Простой, сложный, составной, суперключ"
+  ]
+},
+{
+  q: "Какая из указанных операций не нарушит ссылочную целостность?",
+  correct: "Добавление новой строки в дочернюю таблицу с существующим значением внешнего ключа",
+  wrong: [
+    "Удаление строки из родительской таблицы, на которую есть ссылки в дочерней",
+    "Вставка в дочернюю таблицу строки с несуществующим значением внешнего ключа",
+    "Изменение первичного ключа родительской таблицы при наличии зависимых строк",
+    "Удаление столбца, являющегося первичным ключом, без CASCADE"
+  ]
+},
+
+// ---- GROUP 12: Relationships ----
+{
+  q: "Типы связей между таблицами в реляционной БД:",
+  correct: "Один-к-одному (1:1), один-ко-многим (1:M), многие-ко-многим (M:N)",
+  wrong: [
+    "Прямая, обратная, перекрёстная, нейтральная",
+    "Сильная, слабая, необязательная, рекурсивная",
+    "Первичная, вторичная, третичная, внешняя",
+    "Горизонтальная, вертикальная, диагональная"
+  ]
+},
+
+// ---- GROUP 13: Properties of Relational Table ----
+{
+  q: "Выбрать свойство реляционной таблицы:",
+  correct: "Каждая ячейка содержит атомарное значение; нет двух одинаковых строк",
+  wrong: [
+    "Строки хранятся в фиксированном порядке",
+    "Столбцы зависят от порядка их создания",
+    "Допускаются повторяющиеся строки при наличии ключа",
+    "Ячейка может содержать несколько значений"
+  ]
+},
+
+// ---- GROUP 14: Functional Dependencies ----
+{
+  q: "Вид зависимостей между атрибутами таблицы:",
+  correct: "Функциональная, транзитивная, частичная зависимости",
+  wrong: [
+    "Линейная, квадратная, кубическая зависимости",
+    "Первичная, вторичная, третичная зависимости",
+    "Прямая, обратная, косвенная зависимости",
+    "Жёсткая, гибкая, нейтральная зависимости"
+  ]
+},
+
+// ---- GROUP 15: Transactions ----
+{
+  q: "Транзакция — это:",
+  correct: "Неделимая последовательность операций над БД, переводящая её из одного согласованного состояния в другое",
+  wrong: [
+    "Один SQL-оператор SELECT",
+    "Запрос к базе данных на выборку данных",
+    "Процедура резервного копирования БД",
+    "Процесс подключения пользователя к БД"
+  ]
+},
+{
+  q: "Атомарность транзакции означает:",
+  correct: "Транзакция выполняется либо целиком, либо не выполняется вовсе (всё или ничего)",
+  wrong: [
+    "Транзакция изолирована от других транзакций",
+    "Транзакция сохраняет данные в постоянном хранилище",
+    "Транзакция сохраняет целостность данных",
+    "Транзакция может быть прервана в любой момент"
+  ]
+},
+{
+  q: "Какой оператор SQL означает успешное завершение транзакции?",
+  correct: "COMMIT",
+  wrong: [
+    "ROLLBACK",
+    "SAVEPOINT",
+    "END TRANSACTION",
+    "CLOSE"
+  ]
+},
+{
+  q: "Какой оператор SQL создаёт точку сохранения внутри транзакции?",
+  correct: "SAVEPOINT",
+  wrong: [
+    "COMMIT",
+    "ROLLBACK",
+    "CHECKPOINT",
+    "MARK"
+  ]
+},
+{
+  q: "Группа операторов COMMIT, ROLLBACK, SAVEPOINT — это средство:",
+  correct: "Управления транзакциями (TCL — Transaction Control Language)",
+  wrong: [
+    "Манипулирования данными (DML)",
+    "Определения данных (DDL)",
+    "Управления доступом (DCL)",
+    "Запросов к данным (DQL)"
+  ]
+},
+{
+  q: "Группа операторов DELETE, INSERT, UPDATE — это средство:",
+  correct: "Манипулирования данными (DML — Data Manipulation Language)",
+  wrong: [
+    "Определения данных (DDL)",
+    "Управления транзакциями (TCL)",
+    "Управления доступом (DCL)",
+    "Определения запросов (DQL)"
+  ]
+},
+{
+  q: "Выполнение транзакции — это:",
+  correct: "Атомарное выполнение всех операций транзакции с фиксацией (COMMIT) или откатом (ROLLBACK)",
+  wrong: [
+    "Выполнение одного SQL-запроса",
+    "Сохранение данных в файловой системе",
+    "Создание резервной копии базы данных",
+    "Подключение к серверу базы данных"
+  ]
+},
+
+// ---- GROUP 16: Stored Procedures, Views, Cursors ----
+{
+  q: "Хранимая процедура — это:",
+  correct: "Именованный набор SQL-команд, хранящийся на сервере БД и выполняемый по вызову",
+  wrong: [
+    "Представление (VIEW), содержащее результат SELECT",
+    "Триггер, автоматически срабатывающий на событие",
+    "Индекс, ускоряющий поиск записей",
+    "Курсор для построчного перебора результата"
+  ]
+},
+{
+  q: "В многострочном запросе оператор, определяющий структуру множества записей и имя курсора:",
+  correct: "DECLARE CURSOR ... FOR SELECT ...",
+  wrong: [
+    "CREATE VIEW ... AS SELECT ...",
+    "SELECT ... INTO ...",
+    "FETCH ... FROM ...",
+    "OPEN CURSOR ..."
+  ]
+},
+
+// ---- GROUP 17: DBMS Architecture ----
+{
+  q: "Структура типовой СУБД включает:",
+  correct: "Ядро СУБД, компилятор языка БД, утилиты, системный каталог (словарь данных)",
+  wrong: [
+    "Только ядро и пользовательский интерфейс",
+    "Файловую систему и сетевой протокол",
+    "Только SQL-парсер и планировщик запросов",
+    "Браузер, сервер приложений и файловый сервер"
+  ]
+},
+{
+  q: "Ядро СУБД отвечает за:",
+  correct: "Управление данными в оперативной памяти, управление транзакциями, буферизацию и доступ к данным на диске",
+  wrong: [
+    "Разработку интерфейса пользователя",
+    "Резервное копирование данных",
+    "Компиляцию хранимых процедур",
+    "Установку прав доступа пользователей"
+  ]
+},
+{
+  q: "Какую компоненту структуры СУБД можно отнести к резидентной?",
+  correct: "Ядро СУБД (database engine) — постоянно находится в оперативной памяти",
+  wrong: [
+    "Утилиты экспорта/импорта данных",
+    "Компилятор языка запросов",
+    "Системный каталог (словарь данных)",
+    "Средства разработки приложений"
+  ]
+},
+{
+  q: "Архитектура «файл-сервер» характеризуется:",
+  correct: "Хранением данных на файловом сервере, обработка выполняется на клиентских машинах",
+  wrong: [
+    "Хранением и обработкой данных только на сервере",
+    "Трёхуровневой архитектурой с сервером приложений",
+    "Обработкой данных на нескольких серверах-узлах",
+    "Отсутствием сетевого взаимодействия между клиентом и сервером"
+  ]
+},
+{
+  q: "Администратор базы данных — это:",
+  correct: "Специалист, отвечающий за проектирование, создание, сопровождение и безопасность БД",
+  wrong: [
+    "Пользователь, имеющий право только на чтение данных",
+    "Разработчик приложений, работающих с БД",
+    "Специалист по сетевому администрированию серверов",
+    "Аналитик, создающий отчёты из данных БД"
+  ]
+},
+
+// ---- GROUP 18: DB Concepts ----
+{
+  q: "База данных — это:",
+  correct: "Организованная совокупность взаимосвязанных данных, хранящихся совместно с минимальной избыточностью",
+  wrong: [
+    "Набор Excel-файлов на жёстком диске",
+    "Программа для создания отчётов",
+    "Любой файл с расширением .db",
+    "Система управления базами данных (СУБД)"
+  ]
+},
+{
+  q: "Банк данных — это:",
+  correct: "Система, включающая базу данных, СУБД, прикладные программы и персонал для её сопровождения",
+  wrong: [
+    "Синоним термина «база данных»",
+    "Финансовое учреждение, хранящее данные клиентов",
+    "Резервная копия базы данных",
+    "Набор хранимых процедур"
+  ]
+},
+{
+  q: "Банки данных включают в свой состав:",
+  correct: "Базу данных, СУБД, прикладные программы, технические средства и обслуживающий персонал",
+  wrong: [
+    "Только таблицы и индексы",
+    "Только SQL-запросы и хранимые процедуры",
+    "Только файлы данных и файлы логов",
+    "Только схему данных и словарь данных"
+  ]
+},
+{
+  q: "Совокупность структур данных и операций их обработки:",
+  correct: "Модель данных",
+  wrong: [
+    "Схема базы данных",
+    "Словарь данных",
+    "Нормальная форма",
+    "Реляционная алгебра"
+  ]
+},
+{
+  q: "Предметная область — это:",
+  correct: "Часть реального мира, информация о которой хранится в базе данных",
+  wrong: [
+    "Набор таблиц в базе данных",
+    "Схема базы данных",
+    "Совокупность SQL-запросов",
+    "Физическое хранилище данных"
+  ]
+},
+{
+  q: "Информация в базе данных должна быть:",
+  correct: "Актуальной, достоверной, непротиворечивой и целостной",
+  wrong: [
+    "Секретной, зашифрованной и сжатой",
+    "Только числовой и структурированной",
+    "Дублированной для надёжности",
+    "Только текстовой и индексированной"
+  ]
+},
+{
+  q: "Блокировка — это:",
+  correct: "Механизм управления параллельным доступом: временное ограничение доступа к данным для обеспечения согласованности",
+  wrong: [
+    "Запрет на вход в систему для пользователя",
+    "Шифрование данных в таблице",
+    "Удаление устаревших записей из таблицы",
+    "Индексирование столбца таблицы"
+  ]
+},
+
+// ---- GROUP 19: Recovery & Logging ----
+{
+  q: "Журнал — это:",
+  correct: "Файл, в котором фиксируются все изменения данных в БД для обеспечения восстановления после сбоев",
+  wrong: [
+    "Отчёт, создаваемый пользователем в СУБД",
+    "Список всех пользователей базы данных",
+    "Файл с резервной копией всей базы данных",
+    "Перечень объектов схемы базы данных"
+  ]
+},
+{
+  q: "Процесс восстановления БД после мягкого сбоя включает:",
+  correct: "Откат незавершённых транзакций и повтор зафиксированных транзакций по журналу",
+  wrong: [
+    "Восстановление из полной резервной копии",
+    "Переустановку СУБД с нуля",
+    "Удаление и повторное создание всех таблиц",
+    "Перезапуск сервера без каких-либо действий с данными"
+  ]
+},
+
+// ---- GROUP 20: ER-Model & Design ----
+{
+  q: "ER-модель представляется в виде:",
+  correct: "Диаграммы сущность-связь (Entity-Relationship diagram) с прямоугольниками (сущности) и ромбами (связи)",
+  wrong: [
+    "Блок-схемы алгоритма обработки данных",
+    "UML-диаграммы классов",
+    "Таблицы базы данных в нормальной форме",
+    "Графика потоков данных (DFD)"
+  ]
+},
+{
+  q: "Проектирование структуры базы данных начинается с:",
+  correct: "Анализа предметной области и построения концептуальной (ER) модели",
+  wrong: [
+    "Создания таблиц в СУБД",
+    "Написания SQL-запросов",
+    "Выбора типов данных для полей",
+    "Настройки прав доступа пользователей"
+  ]
+},
+{
+  q: "Можно ли проектировать БД, не изучив предметную область?",
+  correct: "Нет, анализ предметной области обязателен — без него невозможно правильно определить сущности и связи",
+  wrong: [
+    "Да, достаточно знать SQL",
+    "Да, если использовать готовые шаблоны таблиц",
+    "Да, СУБД автоматически определит структуру",
+    "Да, можно начать с нормализации пустой схемы"
+  ]
+},
+{
+  q: "При проектировании реляционной БД, какую работу выполнять не нужно?",
+  correct: "Составление блок-схемы алгоритма сортировки данных",
+  wrong: [
+    "Анализ предметной области",
+    "Построение ER-диаграммы",
+    "Нормализацию таблиц",
+    "Определение ключей и связей"
+  ]
+},
+{
+  q: "Создание базы данных следует начинать с:",
+  correct: "Проектирования структуры (анализ предметной области, ER-модель, нормализация)",
+  wrong: [
+    "Ввода данных в таблицы",
+    "Создания форм для пользователей",
+    "Написания SQL-запросов",
+    "Настройки сетевого соединения с СУБД"
+  ]
+},
+
+// ---- GROUP 21: SQL General ----
+{
+  q: "SQL — это:",
+  correct: "Structured Query Language — структурированный язык запросов для работы с реляционными БД",
+  wrong: [
+    "System Query Language — системный язык запросов",
+    "Standard Query Logic — стандартная логика запросов",
+    "Sequential Query Language — последовательный язык запросов",
+    "Simple Query Language — простой язык запросов"
+  ]
+},
+{
+  q: "На каком языке записываются запросы к современным БД?",
+  correct: "SQL (Structured Query Language)",
+  wrong: [
+    "Python",
+    "XML",
+    "HTML",
+    "JSON"
+  ]
+},
+{
+  q: "В состав языковых средств современных СУБД входят:",
+  correct: "Язык описания данных (DDL), язык манипулирования данными (DML), язык управления данными (DCL)",
+  wrong: [
+    "Только SQL SELECT для выборки данных",
+    "HTML и CSS для отображения данных",
+    "Python и Java для обработки данных",
+    "XML и JSON для хранения данных"
+  ]
+},
+{
+  q: "Значение по умолчанию задаётся фразой:",
+  correct: "DEFAULT значение",
+  wrong: [
+    "AUTO_INCREMENT",
+    "PRIMARY KEY",
+    "NOT NULL",
+    "UNIQUE"
+  ]
+},
+{
+  q: "Удаление всех записей из таблицы без удаления самой таблицы:",
+  correct: "TRUNCATE TABLE или DELETE FROM таблица (без WHERE)",
+  wrong: [
+    "DROP TABLE",
+    "DELETE TABLE",
+    "REMOVE TABLE",
+    "CLEAR TABLE"
+  ]
+},
+
+// ---- GROUP 22: Misc Concepts ----
+{
+  q: "Схема данных в СУБД задаёт:",
+  correct: "Структуру базы данных: таблицы, поля, типы данных, ключи и связи между таблицами",
+  wrong: [
+    "Права доступа пользователей к объектам БД",
+    "Физическое расположение файлов базы данных на диске",
+    "Журнал транзакций базы данных",
+    "Резервную копию данных"
+  ]
+},
+{
+  q: "Основными объектами любой базы данных являются:",
+  correct: "Таблицы (relations), индексы, представления (views), хранимые процедуры, триггеры",
+  wrong: [
+    "Только файлы и папки",
+    "Только таблицы и записи",
+    "Формы, отчёты и макросы (в Access)",
+    "Запросы, отчёты, ярлыки"
+  ]
+},
+{
+  q: "Основная информация хранится в:",
+  correct: "Таблицах базы данных",
+  wrong: [
+    "Представлениях (VIEW)",
+    "Индексах",
+    "Хранимых процедурах",
+    "Журнале транзакций"
+  ]
+},
+{
+  q: "Понятие, которое не принадлежит реляционной теории баз данных:",
+  correct: "Граф (структура данных с узлами и рёбрами)",
+  wrong: [
+    "Кортеж",
+    "Атрибут",
+    "Отношение",
+    "Домен"
+  ]
+},
+{
+  q: "Достоверность данных обеспечивается:",
+  correct: "Ограничениями целостности, контролем типов данных и транзакционной обработкой",
+  wrong: [
+    "Шифрованием всех данных в таблицах",
+    "Созданием резервных копий каждые 5 минут",
+    "Использованием только числовых типов данных",
+    "Удалением дублирующихся записей вручную"
+  ]
+},
+{
+  q: "Возможен ли одновременный доступ к нескольким записям файла БД?",
+  correct: "Да, возможен с помощью механизмов параллельного доступа и блокировок",
+  wrong: [
+    "Нет, доступ всегда последовательный",
+    "Нет, СУБД обрабатывает только одну запись за раз",
+    "Да, но только для операций чтения",
+    "Нет, это запрещено стандартом SQL"
+  ]
+},
+{
+  q: "Порядок возрастания единиц измерения информации:",
+  correct: "Бит → Байт → Килобайт → Мегабайт → Гигабайт → Терабайт",
+  wrong: [
+    "Байт → Бит → Килобайт → Мегабайт",
+    "Килобайт → Байт → Мегабайт → Бит",
+    "Бит → Байт → Мегабайт → Килобайт",
+    "Терабайт → Гигабайт → Мегабайт → Байт (убывание)"
+  ]
+},
+{
+  q: "Для сохранения базы данных используется комбинация клавиш (в MS Access):",
+  correct: "Ctrl + S",
+  wrong: [
+    "Alt + F4",
+    "Ctrl + Z",
+    "Ctrl + P",
+    "Shift + Enter"
+  ]
+},
+{
+  q: "Для завершения работы с базой данных используется комбинация клавиш:",
+  correct: "Alt + F4 (или закрытие окна приложения)",
+  wrong: [
+    "Ctrl + S",
+    "Ctrl + Z",
+    "Ctrl + F5",
+    "Shift + F10"
+  ]
+},
+{
+  q: "Файлы баз данных в MS Access имеют расширение:",
+  correct: ".accdb (старые — .mdb)",
+  wrong: [
+    ".xls или .xlsx",
+    ".sql",
+    ".db3 или .sqlite",
+    ".csv"
+  ]
+},
+
+// ---- GROUP 23: Запросы на выборку (Access / разное) ----
+{
+  q: "Обычно просматривают, добавляют и изменяют данные через:",
+  correct: "Формы (forms) в СУБД",
+  wrong: [
+    "Индексы",
+    "Хранимые процедуры",
+    "Схему базы данных",
+    "Журнал транзакций"
+  ]
+},
+{
+  q: "Запрос, сохраняющий результаты выборки в отдельной таблице:",
+  correct: "Запрос на создание таблицы (SELECT ... INTO новая_таблица FROM ...)",
+  wrong: [
+    "Запрос на удаление данных",
+    "Запрос на обновление данных",
+    "Запрос на добавление данных",
+    "Перекрёстный запрос"
+  ]
+},
+{
+  q: "Запрос, который изменяет или перемещает данные:",
+  correct: "Запрос-действие (UPDATE, DELETE, INSERT, создание таблицы)",
+  wrong: [
+    "Запрос на выборку (SELECT)",
+    "Запрос-параметр",
+    "Перекрёстный запрос",
+    "SQL-представление (VIEW)"
+  ]
+},
+{
+  q: "Столбцы данных в таблицах — это:",
+  correct: "Поля (атрибуты, столбцы)",
+  wrong: [
+    "Записи (строки, кортежи)",
+    "Ключи (индексы)",
+    "Связи (отношения между таблицами)",
+    "Домены (типы данных)"
+  ]
+},
+{
+  q: "Совокупность записей — это:",
+  correct: "Таблица (отношение, файл)",
+  wrong: [
+    "Поле (атрибут)",
+    "Ключ",
+    "Индекс",
+    "Транзакция"
+  ]
+},
+{
+  q: "Поле с уникальными записями — это:",
+  correct: "Ключевое поле (первичный ключ или поле с ограничением UNIQUE)",
+  wrong: [
+    "Поле с типом BOOLEAN",
+    "Поле с типом TEXT",
+    "Поле с типом FLOAT",
+    "Поле с DEFAULT-значением"
+  ]
+},
+{
+  q: "Группа — это:",
+  correct: "Набор строк, объединённых одинаковым значением атрибута (атрибутов) в GROUP BY",
+  wrong: [
+    "Совокупность таблиц базы данных",
+    "Набор пользователей с одинаковыми правами",
+    "Блок операторов в хранимой процедуре",
+    "Набор индексов одной таблицы"
+  ]
+},
+{
+  q: "Структуру простейшей базы данных образуют:",
+  correct: "Таблицы (одна или несколько) с полями и записями",
+  wrong: [
+    "Только хранимые процедуры и триггеры",
+    "Только индексы и ключи",
+    "Только представления и запросы",
+    "Только журналы и резервные копии"
+  ]
+},
+
+// ---- GROUP 24: SELECT Options ----
+{
+  q: "Оператор SELECT содержит в себе:",
+  correct: "SELECT [поля] FROM [таблица] [JOIN] [WHERE] [GROUP BY] [HAVING] [ORDER BY]",
+  wrong: [
+    "Только FROM и WHERE",
+    "Только имена столбцов и таблицы",
+    "COMMIT, ROLLBACK и SAVEPOINT",
+    "CREATE, ALTER и DROP"
+  ]
+},
+{
+  q: "SELECT … FROM определяет:",
+  correct: "Набор столбцов (что выбрать) и источник данных (из какой таблицы/представления)",
+  wrong: [
+    "Условие фильтрации строк",
+    "Порядок сортировки результата",
+    "Условие группировки записей",
+    "Ограничение количества строк"
+  ]
+},
+{
+  q: "SELECT … WHERE определяет:",
+  correct: "Условие фильтрации: выбираются только строки, для которых условие истинно",
+  wrong: [
+    "Имена столбцов результирующего набора",
+    "Порядок сортировки строк",
+    "Способ группировки строк",
+    "Имя таблицы-источника"
+  ]
+},
+{
+  q: "В конструкции WHERE указываются:",
+  correct: "Условия отбора строк (предикаты: =, >, <, LIKE, IN, BETWEEN, IS NULL и т.д.)",
+  wrong: [
+    "Имена столбцов для вывода",
+    "Функции агрегирования",
+    "Имена таблиц для объединения",
+    "Порядок сортировки результата"
+  ]
+},
+{
+  q: "GROUP BY в SELECT позволяет:",
+  correct: "Разбить строки на группы по значениям указанных столбцов для применения агрегатных функций",
+  wrong: [
+    "Отсортировать результат по убыванию",
+    "Отфильтровать строки по условию",
+    "Объединить два набора результатов",
+    "Ограничить количество возвращаемых строк"
+  ]
+},
+];
+
+// =============================================================
+// QUIZ LOGIC
+// =============================================================
+let sessionQuestions = [];
+let current = 0;
+let correct = 0;
+let wrong = 0;
+let answered = false;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function startQuiz() {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('quizArea').style.display = 'block';
+
+  // Pick 40 random questions
+  const pool = shuffle([...allQuestions]);
+  sessionQuestions = pool.slice(0, 40).map(q => {
+    const opts = shuffle([q.correct, ...q.wrong]);
+    return { q: q.q, correct: q.correct, opts };
+  });
+
+  current = 0; correct = 0; wrong = 0;
+  updateScoreboard();
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('explanation').className = 'explanation';
+  document.getElementById('explanation').textContent = '';
+
+  const item = sessionQuestions[current];
+  const n = current + 1;
+
+  document.getElementById('qNum').textContent = `Вопрос ${String(n).padStart(2,'0')}`;
+  document.getElementById('qText').textContent = item.q;
+
+  const letters = ['A','B','C','D','E'];
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+
+  item.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = `<span class="letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(btn, opt, item.correct);
+    container.appendChild(btn);
+  });
+
+  // Progress
+  const pct = Math.round((n / 40) * 100);
+  document.getElementById('progressText').textContent = `Вопрос ${n} из 40`;
+  document.getElementById('progressPct').textContent = `${pct}%`;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function selectAnswer(btn, selected, correctAnswer) {
+  if (answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.option');
+  allBtns.forEach(b => { b.disabled = true; });
+
+  const exp = document.getElementById('explanation');
+
+  if (selected === correctAnswer) {
+    btn.classList.add('correct');
+    correct++;
+    exp.textContent = '✓ Верно!';
+    exp.className = 'explanation correct-exp show';
+  } else {
+    btn.classList.add('wrong');
+    wrong++;
+    // Highlight correct
+    allBtns.forEach(b => {
+      if (b.textContent.trim().includes(correctAnswer) || b.innerHTML.includes(correctAnswer)) {
+        b.classList.add('correct');
+      }
+    });
+    exp.textContent = `✗ Неверно. Правильный ответ: ${correctAnswer}`;
+    exp.className = 'explanation wrong-exp show';
+  }
+
+  updateScoreboard();
+  document.getElementById('nextBtn').style.display = 'inline-block';
+
+  if (current === 39) {
+    document.getElementById('nextBtn').textContent = 'Завершить →';
+  }
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= 40) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function updateScoreboard() {
+  document.getElementById('sc').textContent = correct;
+  document.getElementById('sw').textContent = wrong;
+  document.getElementById('sr').textContent = 40 - current - (answered ? 1 : 0);
+}
+
+function showResults() {
+  document.getElementById('quizArea').style.display = 'none';
+  const rs = document.getElementById('resultsScreen');
+  rs.classList.add('show');
+
+  const pct = Math.round((correct / 40) * 100);
+  document.getElementById('finalScore').textContent = `${correct}/40`;
+
+  let title, sub, grade, color;
+  if (pct >= 90) { title = 'Отлично! 🎯'; sub = 'Блестящий результат! Вы отлично знаете предмет.'; grade = 'Оценка: 5 (Отлично)'; color = '#00ff9d'; }
+  else if (pct >= 75) { title = 'Хорошо! 👍'; sub = 'Хороший результат. Есть небольшие пробелы.'; grade = 'Оценка: 4 (Хорошо)'; color = '#00e5ff'; }
+  else if (pct >= 60) { title = 'Удовлетворительно'; sub = 'Базовые знания есть, но нужно повторить.'; grade = 'Оценка: 3 (Удовл.)'; color = '#ffbb00'; }
+  else { title = 'Нужно повторить 📚'; sub = 'Рекомендуется повторить материал по базам данных.'; grade = 'Оценка: 2 (Неудовл.)'; color = '#ff3c5a'; }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultSub').textContent = `${sub} Правильных: ${correct}, ошибок: ${wrong}`;
+  const gt = document.getElementById('gradeTag');
+  gt.textContent = grade;
+  gt.style.background = color + '22';
+  gt.style.border = `1px solid ${color}`;
+  gt.style.color = color;
+}
+
+function restartQuiz() {
+  document.getElementById('resultsScreen').classList.remove('show');
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('startScreen').style.display = 'block';
+  document.getElementById('nextBtn').textContent = 'Следующий →';
+}
+</script>
+</body>
+</html>
